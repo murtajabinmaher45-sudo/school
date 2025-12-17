@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>مديولات العلوم - وحدة الذرة</title>
+<style>
+body { font-family: Tahoma, sans-serif; background: #eef2f5; margin: 0; }
+header { background: #1565c0; color: white; padding: 15px; display: flex; justify-content: space-between; align-items: center; }
+header img { height: 50px; float: right; }
+header h1 { margin: 0; font-size: 24px; }
+.container { display: flex; justify-content: center; align-items: center; height: 90vh; }
+.start-screen, .quiz-screen, .certificate-screen { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 0 20px rgba(0,0,0,0.1); text-align: center; max-width: 600px; width: 90%; }
+input[type=text] { padding: 10px; width: 80%; font-size: 16px; margin-bottom: 20px; }
+button { padding: 12px 25px; font-size: 16px; border: none; border-radius: 8px; cursor: pointer; background: #fbc02d; color: white; margin-top: 10px; }
+.quiz-question { margin: 15px 0; font-size: 18px; text-align: right; }
+.quiz-options { margin: 10px 0; text-align: right; }
+.quiz-options input { margin-left: 10px; }
+video { width: 100%; max-width: 500px; margin-bottom: 15px; border-radius: 10px; }
+</style>
+</head>
+<body>
+
+<header>
+<h1>مديولات العلوم</h1>
+<img src="logo.png" alt="لوغو">
+</header>
+
+<div class="container">
+<div class="start-screen" id="startScreen">
+<h2>مرحباً بك في مديولات العلوم</h2>
+<p>يرجى إدخال اسمك للبدء بالدورة:</p>
+<input type="text" id="username" placeholder="أدخل اسمك هنا">
+<br>
+<button onclick="startCourse()">ابدأ الدورة</button>
+</div>
+
+<div class="quiz-screen" id="lessonScreen" style="display:none">
+<!-- الفيديو والأسئلة ستظهر هنا -->
+</div>
+
+<div class="certificate-screen" id="certificateScreen" style="display:none">
+<h2>شهادة إتمام الدورة</h2>
+<p id="certName" style="font-weight:bold; font-size:20px;"></p>
+<p>تهانينا! لقد أكملت جميع دروس دورة الذرة بنجاح.</p>
+<button onclick="downloadCertificate()">تحميل الشهادة PDF</button>
+</div>
+</div>
+
+<script>
+let studentName = '';
+let currentLesson = 0;
+const lessons = [
+  { video: 'videos/lesson1.mp4', quiz: [
+    {q:'أول من اعتقد بوجود الذرات؟', options:['دالتون','ديموقريطس','رذرفورد','شادويك'], answer:1},
+    {q:'لاوجود للفراغ إحدى أفكار؟', options:['طومسون','أرسطو','دالتون','ديموقريطس'], answer:1},
+    {q:'من فروض دالتون أن المادة تتكون من أجزاء صغيرة تسمى؟', options:['الإلكترونات','الذرات','البروتونات','النيوترونات'], answer:1}
+  ]},
+  { video: 'videos/lesson2.mp4', quiz:[
+    {q:'أصغر جزء من العنصر ويحمل خواصه هو؟', options:['الإلكترون','الذرة','البروتون','النيوترون'], answer:1},
+    {q:'جسيمات سالبة تدور حول النواة؟', options:['البروتونات','الإلكترونات','النيوترونات','الفوتونات'], answer:1},
+    {q:'الباحث الذي اكتشف الإلكترون؟', options:['رذرفورد','أينشتاين','النيوترونات','طومسون'], answer:3}
+  ]},
+  { video: 'videos/lesson3.mp4', quiz:[
+    {q:'الذرة كرة مُكوّنة من شحنات موجبة تحوي إلكترونات سالبة؟', options:['نموذج بور','نموذج طومسون','نموذج رذرفورد','نموذج دالتون'], answer:1},
+    {q:'منطقة ثلاثية الأبعاد تصف الموقع المحتمل لوجود الإلكترون؟', options:['المستوى','النواة','الفراغ','الفوتون'], answer:0},
+    {q:'السحابة الإلكترونية صورة لحظية … الإلكترون حول النواة؟', options:['حركة','كتلة','طاقة','حجم'], answer:0}
+  ]},
+  { video: 'videos/lesson4.mp4', quiz:[
+    {q:'الأنوية غير المستقرة تفقد طاقتها عن طريق؟', options:['التبخر','الاحتراق','التحلل الإشعاعي','الانصهار'], answer:2},
+    {q:'جسيم ألفا (α) يتكون من؟', options:['إلكترون','بروتون واحد','فوتون','بروتونين ونيوترونين'], answer:3},
+    {q:'جسيم بيتا (β) هو؟', options:['نيوترون','إلكترون ينبعث من النواة','بروتون','أشعة جاما'], answer:1}
+  ]}
+];
+
+function startCourse(){
+  const nameInput = document.getElementById('username');
+  if(nameInput.value.trim()===''){ alert('يرجى إدخال الاسم'); return;}
+  studentName = nameInput.value.trim();
+  document.getElementById('startScreen').style.display='none';
+  loadLesson();
+}
+
+function loadLesson(){
+  if(currentLesson >= lessons.length){ showCertificate(); return;}
+  const lesson = lessons[currentLesson];
+  const screen = document.getElementById('lessonScreen');
+  let html = `<video id='videoPlayer' controls autoplay><source src='${lesson.video}' type='video/mp4'></video>`;
+  html += `<button onclick='startQuiz()'>ابدأ الاختبار</button>`;
+  html += `<div id='quizArea' style='display:none'></div>`;
+  screen.innerHTML = html;
+  screen.style.display='block';
+}
+
+function startQuiz(){
+  document.getElementById('videoPlayer').style.display='none';
+  const quizArea = document.getElementById('quizArea');
+  quizArea.style.display='block';
+  let html='';
+  lessons[currentLesson].quiz.forEach((q,i)=>{
+    html+=`<div class='quiz-question'>${i+1}- ${q.q}</div>`;
+    html+=`<div class='quiz-options'>`;
+    q.options.forEach((opt,j)=>{
+      html+=`<input type='radio' name='q${i}' value='${j}'> ${opt}<br>`;
+    });
+    html+=`</div>`;
+  });
+  html+=`<button onclick='checkQuiz()'>تأكيد الإجابات</button>`;
+  quizArea.innerHTML=html;
+}
+
+function checkQuiz(){
+  const lesson = lessons[currentLesson];
+  let allCorrect=true;
+  lesson.quiz.forEach((q,i)=>{
+    const radios = document.getElementsByName('q'+i);
+    let selected = -1;
+    radios.forEach(r=>{if(r.checked) selected=parseInt(r.value)});
+    if(selected!==q.answer) allCorrect=false;
+  });
+  if(!allCorrect){ alert('إجابة خاطئة! سيتم إعادة تشغيل الفيديو');
+  const player = document.getElementById('videoPlayer'); player.style.display='block';
+  document.getElementById('quizArea').style.display='none';
+  player.currentTime=0; player.play(); return;}
+  currentLesson++; loadLesson();
+}
+
+function showCertificate(){
+  document.getElementById('lessonScreen').style.display='none';
+  const certScreen = document.getElementById('certificateScreen');
+  certScreen.style.display='block';
+  document.getElementById('certName').innerText = studentName;
+}
+
+function downloadCertificate(){
+  const element = document.createElement('a');
+  const content = `شهادة إتمام الدورة\n\nالطالب: ${studentName}\nتم إكمال جميع الدروس بنجاح.`;
+  const file = new Blob([content], {type: 'text/plain'});
+  element.href = URL.createObjectURL(file);
+  element.download = `Certificate_${studentName}.txt`;
+  document.body.appendChild(element);
+  element.click();
+  document.body.removeChild(element);
+}
+</script>
+
+</body>
+</html>
